@@ -1,4 +1,4 @@
-package net.mateo.duckmod.entity.behavior;
+package net.mateo.duckmod.entity.behavior.duck;
 
 import net.mateo.duckmod.block.ModBlocks;
 import net.mateo.duckmod.block.custom.NestBlock;

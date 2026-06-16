@@ -1,11 +1,11 @@
-package net.mateo.duckmod.entity.animations;
+package net.mateo.duckmod.entity.animations.duck;
 
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
-public class ModAnimationDefinitions {  // Mod animations
+public class DuckAnimationDefinitions {
 
     public static final AnimationDefinition DUCK_JUMP = AnimationDefinition.Builder.withLength(1.25F)
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -195,8 +195,6 @@ public class ModAnimationDefinitions {  // Mod animations
             ))
             .build();
 
-
-
     public static final AnimationDefinition DUCK_WALK = AnimationDefinition.Builder.withLength(1.0F).looping()
             .addAnimation("leg_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, -20.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
@@ -220,7 +218,6 @@ public class ModAnimationDefinitions {  // Mod animations
                     new Keyframe(1.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 2.5F), AnimationChannel.Interpolations.LINEAR)
             ))
             .build();
-
 
     public static final AnimationDefinition DUCK_RUN = AnimationDefinition.Builder.withLength(2.875F).looping()
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -294,7 +291,6 @@ public class ModAnimationDefinitions {  // Mod animations
                     new Keyframe(2.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
             ))
             .build();
-
 
     public static final AnimationDefinition DUCK_HISS = AnimationDefinition.Builder.withLength(2.5F)
             .addAnimation("top_bill", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -403,5 +399,4 @@ public class ModAnimationDefinitions {  // Mod animations
                     new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR)
             ))
             .build();
-
 }

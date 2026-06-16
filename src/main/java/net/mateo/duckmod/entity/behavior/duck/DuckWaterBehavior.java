@@ -1,4 +1,4 @@
-package net.mateo.duckmod.entity.behavior;
+package net.mateo.duckmod.entity.behavior.duck;
 
 import net.mateo.duckmod.entity.custom.DuckEntity;
 import net.minecraft.core.BlockPos;
@@ -24,15 +24,12 @@ public class DuckWaterBehavior {
         this.duck = duck;
     }
 
-    public boolean shouldPlayWaterJump() { // Jumping in water logic
+    public boolean shouldPlayWaterJump() {
         if (jumpCooldown > 0) return false;
+        if (status != DuckStatus.ON_LAND) return false;
 
-        // Raise threshold significantly - tweaked this so much !!!!
         Vec3 motion = duck.getDeltaMovement();
-        if (motion.horizontalDistanceSqr() < 0.005) return false;
-
-        boolean validState = (status == DuckStatus.ON_LAND) || (status == DuckStatus.IN_WATER && oldStatus == DuckStatus.ON_LAND);
-        if (!validState) return false;
+        if (motion.horizontalDistanceSqr() < 1.0E-4) return false;
 
         return isWaterAhead();
     }
@@ -80,8 +77,10 @@ public class DuckWaterBehavior {
             this.jumpCooldown--;
         }
 
+        // When ridden, GooseEntity.travel() owns all water physics to prevent conflicts
+        if (duck.getControllingPassenger() != null) return;
+
         // Only apply water physics if NOT sitting or preparing nest
-        // FIXED: Changed isSitting() to isDuckSitting()
         if (!duck.isDuckSitting() && !duck.isPreparingNest()) {
             this.floatDuck();
 
@@ -203,9 +202,9 @@ public class DuckWaterBehavior {
         return this.status == DuckStatus.IN_WATER || this.status == DuckStatus.UNDER_WATER;
     }
 
-    public DuckStatus getStatus() {
-        return status;
-    }
+    public DuckStatus getStatus() { return status; }
+
+    public double getWaterLevel() { return this.waterLevel; }
 
     public enum DuckStatus {
         IN_WATER,

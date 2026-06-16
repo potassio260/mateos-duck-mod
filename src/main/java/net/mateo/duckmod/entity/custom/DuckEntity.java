@@ -2,7 +2,7 @@ package net.mateo.duckmod.entity.custom;
 
 import net.mateo.duckmod.entity.ModEntities;
 import net.mateo.duckmod.entity.ai.*;
-import net.mateo.duckmod.entity.behavior.*;
+import net.mateo.duckmod.entity.behavior.duck.*;
 import net.mateo.duckmod.entity.variant.DuckVariant;
 import net.mateo.duckmod.item.ModItems;
 import net.mateo.duckmod.sound.ModSounds;
@@ -253,8 +253,13 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
         }
 
         if (this.level().isClientSide()) {
-            animationBehavior.setupAnimationStates();
+            setupAnimationStatesForTick();
         }
+    }
+
+    // Hook so GooseEntity can substitute its own animation behavior without duplicating tick()
+    protected void setupAnimationStatesForTick() {
+        animationBehavior.setupAnimationStates();
     }
 
     @Override

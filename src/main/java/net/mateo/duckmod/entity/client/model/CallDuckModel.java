@@ -2,7 +2,7 @@ package net.mateo.duckmod.entity.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mateo.duckmod.entity.animations.ModAnimationDefinitions;
+import net.mateo.duckmod.entity.animations.duck.DuckAnimationDefinitions;
 import net.mateo.duckmod.entity.custom.DuckEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -102,17 +102,17 @@ public class CallDuckModel extends HierarchicalModel<DuckEntity> {
 		var animBehavior = entity.getAnimationBehavior();
 
 		// Walking animation
-		this.animateWalk(ModAnimationDefinitions.DUCK_WALK, limbSwing, limbSwingAmount, 2f, 2.5f);
+		this.animateWalk(DuckAnimationDefinitions.DUCK_WALK, limbSwing, limbSwingAmount, 2f, 2.5f);
 
 		// All other animations from ModAnimationDefinitions
-		this.animate(animBehavior.jumpAnimationState, ModAnimationDefinitions.DUCK_JUMP, ageInTicks, 1f);
-		this.animate(animBehavior.gobbleAnimationState, ModAnimationDefinitions.DUCK_GOBBLE, ageInTicks, 1f);
-		this.animate(animBehavior.tailWagAnimationState, ModAnimationDefinitions.DUCK_TAILWAG, ageInTicks, 1f);
-		this.animate(animBehavior.quackAnimationState, ModAnimationDefinitions.DUCK_CUACK, ageInTicks, 1f);
-		this.animate(animBehavior.attackAnimationState, ModAnimationDefinitions.DUCK_BITE, ageInTicks, 1.5f);
-		this.animate(animBehavior.downAnimationState, ModAnimationDefinitions.DUCK_DUCK, ageInTicks, 1f);
-		this.animate(animBehavior.runAnimationState, ModAnimationDefinitions.DUCK_RUN, ageInTicks, 1f);
-		this.animate(animBehavior.idleAnimationState, ModAnimationDefinitions.DUCK_IDLE, ageInTicks, 1f);
+		this.animate(animBehavior.jumpAnimationState, DuckAnimationDefinitions.DUCK_JUMP, ageInTicks, 1f);
+		this.animate(animBehavior.gobbleAnimationState, DuckAnimationDefinitions.DUCK_GOBBLE, ageInTicks, 1f);
+		this.animate(animBehavior.tailWagAnimationState, DuckAnimationDefinitions.DUCK_TAILWAG, ageInTicks, 1f);
+		this.animate(animBehavior.quackAnimationState, DuckAnimationDefinitions.DUCK_CUACK, ageInTicks, 1f);
+		this.animate(animBehavior.attackAnimationState, DuckAnimationDefinitions.DUCK_BITE, ageInTicks, 1.5f);
+		this.animate(animBehavior.downAnimationState, DuckAnimationDefinitions.DUCK_DUCK, ageInTicks, 1f);
+		this.animate(animBehavior.runAnimationState, DuckAnimationDefinitions.DUCK_RUN, ageInTicks, 1f);
+		this.animate(animBehavior.idleAnimationState, DuckAnimationDefinitions.DUCK_IDLE, ageInTicks, 1f);
 	}
 
 	private void applyHeadRotation(float pNetHeadYaw, float pHeadPitch, float pAgeInTicks) {

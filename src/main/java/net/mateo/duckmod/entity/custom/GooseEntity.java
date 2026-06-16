@@ -1,6 +1,13 @@
 package net.mateo.duckmod.entity.custom;
 
 import net.mateo.duckmod.entity.ModEntities;
+import net.mateo.duckmod.entity.ai.DuckAttackGoal;
+import net.mateo.duckmod.entity.behavior.goose.GooseAnimationBehavior;
+import net.mateo.duckmod.entity.ai.DuckFlockGoal;
+import net.mateo.duckmod.entity.ai.DuckGoToLandGoal;
+import net.mateo.duckmod.entity.ai.DuckGoToWaterGoal;
+import net.mateo.duckmod.entity.ai.DuckSwimToDeepWaterGoal;
+import net.mateo.duckmod.item.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -11,11 +18,13 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -24,8 +33,48 @@ import java.util.UUID;
 
 public class GooseEntity extends DuckEntity implements PlayerRideable { // Must say, a friend of mine made the geese
 
+    private final GooseAnimationBehavior gooseAnimationBehavior;
+
     public GooseEntity(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
+        this.gooseAnimationBehavior = new GooseAnimationBehavior(this);
+    }
+
+    public GooseAnimationBehavior getGooseAnimationBehavior() {
+        return gooseAnimationBehavior;
+    }
+
+    @Override
+    protected void setupAnimationStatesForTick() {
+        gooseAnimationBehavior.setupAnimationStates();
+    }
+
+    @Override
+    public void handleEntityEvent(byte pId) {
+        super.handleEntityEvent(pId);
+        // Event 18 = love/heart-particles (sent once when Animal.setInLove() is called).
+        // loveTime is server-only so we mirror it client-side for animation.
+        if (pId == 18 && this.level().isClientSide) {
+            gooseAnimationBehavior.clientLoveTimer = 600;
+        }
+    }
+
+    @Override
+    protected void updateWalkAnimation(float pPartialTick) {
+        gooseAnimationBehavior.updateWalkAnimation(pPartialTick);
+    }
+
+    @Override
+    public void triggerHissAnimation() {
+        gooseAnimationBehavior.triggerHissAnimation();
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pPose) {
+        if (this.isBaby()) {
+            return EntityDimensions.scalable(0.6F, 0.7F);
+        }
+        return EntityDimensions.scalable(0.75F, 0.8F);
     }
 
     // ========== ATTRIBUTES ==========
@@ -47,6 +96,34 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
         } else {
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(6.0D);
         }
+    }
+
+    // ========== AI GOALS ==========
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+
+        // Geese don't flock with ducks — DuckFlockGoal uses DuckEntity.class, which matches
+        // GooseEntity too (since GooseEntity extends DuckEntity), causing geese and ducks to
+        // physically crowd on top of each other.
+        this.goalSelector.getAvailableGoals()
+                .removeIf(w -> w.getGoal() instanceof DuckFlockGoal);
+
+        // Replace the duck's anger-only player targeting with goose territorial behavior.
+        // Untamed geese chase any nearby non-creative player without needing to be hit first.
+        this.targetSelector.getAvailableGoals()
+                .removeIf(w -> w.getPriority() == 4 && w.getGoal() instanceof NearestAttackableTargetGoal);
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class,
+                5, true, false,
+                entity -> {
+                    if (!(entity instanceof Player player)) return false;
+                    if (this.isTame()) return this.isAngryAt(player);
+                    return !player.isCreative() && !player.isSpectator();
+                }) {
+            @Override public boolean canUse() {
+                return !isPreparingNest() && super.canUse();
+            }
+        });
     }
 
     // ========== SOUNDS ==========
@@ -71,16 +148,20 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
     // ========== LOOT DROPS ==========
     @Override
     protected void dropCustomDeathLoot(DamageSource pSource, int pLooting, boolean pRecentlyHit) {
-        int meatAmount = 2 + this.random.nextInt(2) + this.random.nextInt(1 + pLooting);
+        super.dropCustomDeathLoot(pSource, pLooting, pRecentlyHit);
+
+        // Drop duck meat
+        int duckAmount = 2 + this.random.nextInt(2) + this.random.nextInt(1 + pLooting);
         if (this.isOnFire()) {
-            ItemEntity item = this.spawnAtLocation(Items.COOKED_CHICKEN, meatAmount);
+            ItemEntity item = this.spawnAtLocation(ModItems.COOKED_DUCK.get(), duckAmount);
             if (item != null) item.setPos(this.getX(), this.getY() + 0.2, this.getZ());
         } else {
-            ItemEntity item = this.spawnAtLocation(Items.CHICKEN, meatAmount);
+            ItemEntity item = this.spawnAtLocation(ModItems.RAW_DUCK.get(), duckAmount);
             if (item != null) item.setPos(this.getX(), this.getY() + 0.2, this.getZ());
         }
 
-        int featherAmount = 2 + this.random.nextInt(3) + this.random.nextInt(1 + pLooting);
+        // Drop feathers
+        int featherAmount = this.random.nextInt(3) + this.random.nextInt(1 + pLooting);
         if (featherAmount > 0) {
             ItemEntity featherItem = this.spawnAtLocation(Items.FEATHER, featherAmount);
             if (featherItem != null) featherItem.setPos(this.getX(), this.getY() + 0.2, this.getZ());
@@ -157,6 +238,13 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
         return super.mobInteract(player, hand);
     }
 
+    @Override
+    public float maxUpStep() {
+        // LivingEntity forces maxUpStep to 1.0F when a player is riding, which causes
+        // auto-climbing. Return 0 here so we fully control stepping via manual jump detection.
+        return this.getControllingPassenger() != null ? 0.0F : super.maxUpStep();
+    }
+
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
@@ -172,6 +260,9 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
         if (this.isAlive() && this.isVehicle()) {
             LivingEntity rider = this.getControllingPassenger();
             if (rider instanceof Player) {
+                // Stop AI navigation so swimDuck() doesn't add stale velocity
+                this.getNavigation().stop();
+
                 // Sync rotation with rider
                 this.setYRot(rider.getYRot());
                 this.yRotO = this.getYRot();
@@ -183,45 +274,84 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
                 // Get rider input
                 float strafe = rider.xxa * 0.5F;
                 float forward = rider.zza;
+                if (forward <= 0.0F) forward *= 0.25F;
 
-                if (forward <= 0.0F) {
-                    forward *= 0.25F; // Slower backwards
-                }
+                float baseSpeed = (float) this.getAttributeValue(Attributes.MOVEMENT_SPEED);
 
-                // Use the goose's natural movement speed
-                float moveSpeed = (float) this.getAttributeValue(Attributes.MOVEMENT_SPEED);
+                if (this.isInWater()) {
+                    // floatDuck is suppressed when ridden (DuckWaterBehavior.tick) so we own
+                    // all vertical physics here.
+                    double rawWaterLevel = this.getWaterBehavior().getWaterLevel();
+                    double targetY = (rawWaterLevel > -1e100) ? rawWaterLevel - 0.1875D : this.getY();
+                    double dy = targetY - this.getY(); // positive = below surface
 
-                // Apply movement based on input
-                // The DuckWaterBehavior in tick() will handle floating/swimming
-                this.setSpeed(moveSpeed);
-                this.moveRelative(this.getSpeed(), new Vec3(strafe, pTravelVector.y, forward));
-                this.move(MoverType.SELF, this.getDeltaMovement());
+                    double vy;
+                    boolean exitingWater = false;
+                    if (dy > 0.02D) {
+                        vy = Math.min(dy * 0.5D, 0.15D);
+                    } else {
+                        // At or above surface: detect a 1-block-high bank ahead.
+                        // step-up won't fire (requires onGround=true while floating), so jump instead.
+                        Vec3 look = this.getLookAngle();
+                        BlockPos bankPos = BlockPos.containing(
+                                this.getX() + look.x * 0.4D,
+                                this.getY(),
+                                this.getZ() + look.z * 0.4D);
+                        double bankTop = bankPos.getY() + 1.0D;
+                        boolean nearBank = this.level().getBlockState(bankPos).isSolid()
+                                && !this.level().getBlockState(bankPos.above()).isSolid()
+                                && bankTop > this.getY()
+                                && (bankTop - this.getY()) <= 0.5D;
 
-                // Apply friction and gravity
-                Vec3 motion = this.getDeltaMovement();
-
-                // The water behavior handles water friction/buoyancy in tick()
-                // So we only apply land friction here if not in water
-                if (!this.isInWater()) {
-                    // Land friction
-                    motion = motion.multiply(0.91D, 0.98D, 0.91D);
-
-                    // Gravity
-                    if (!this.isNoGravity()) {
-                        motion = motion.add(0.0D, -0.08D, 0.0D);
+                        if (nearBank && forward > 0.0F) {
+                            vy = 0.3D;
+                            exitingWater = true;
+                        } else {
+                            vy = 0.0D;
+                        }
                     }
+                    this.setDeltaMovement(this.getDeltaMovement().x, vy, this.getDeltaMovement().z);
 
-                    this.setDeltaMovement(motion);
+                    float waterSpeed = baseSpeed * 0.35F;
+                    this.moveRelative(waterSpeed, new Vec3(strafe, 0.0F, forward));
+                    this.move(MoverType.SELF, this.getDeltaMovement());
+
+                    Vec3 motion = this.getDeltaMovement();
+                    if (exitingWater) {
+                        // Preserve Y and apply gravity so the jump arcs over the bank;
+                        // land path takes over next tick once entity clears the water
+                        this.setDeltaMovement(motion.x * 0.8D, motion.y - 0.08D, motion.z * 0.8D);
+                    } else {
+                        this.setDeltaMovement(motion.x * 0.8D, 0.0D, motion.z * 0.8D);
+                    }
+                } else {
+                    // Detect a solid 1-block obstacle ahead and jump over it instead of step-up.
+                    // getMaxUpStep() returns 0 when ridden, so step-up is disabled entirely.
+                    if (this.onGround() && forward > 0.0F) {
+                        Vec3 look = this.getLookAngle();
+                        BlockPos obstaclePos = BlockPos.containing(
+                                this.getX() + look.x * 0.7D,
+                                this.getY(),
+                                this.getZ() + look.z * 0.7D);
+                        double obstacleTop = obstaclePos.getY() + 1.0D;
+                        boolean hasObstacle = this.level().getBlockState(obstaclePos).isSolid()
+                                && !this.level().getBlockState(obstaclePos.above()).isSolid()
+                                && (obstacleTop - this.getY()) > 0.05D
+                                && (obstacleTop - this.getY()) <= 1.1D;
+                        if (hasObstacle) {
+                            this.setDeltaMovement(this.getDeltaMovement().x, 0.42D, this.getDeltaMovement().z);
+                        }
+                    }
+                    this.setSpeed(baseSpeed * 0.40F);
+                    super.travel(new Vec3(strafe, pTravelVector.y, forward));
                 }
-                // If in water, DuckWaterBehavior.floatDuck() handles the motion in tick()
 
-                // Calculate limb animation
+                // -> ANIMATION ACTIVATES HERE FOR RIDDEN ENTITY <-
                 this.calculateEntityAnimation(false);
                 return;
             }
         }
 
-        // When not being ridden, use default behavior
         super.travel(pTravelVector);
     }
 

@@ -1,4 +1,4 @@
-package net.mateo.duckmod.entity.behavior;
+package net.mateo.duckmod.entity.behavior.duck;
 
 import net.mateo.duckmod.entity.custom.DuckEntity;
 import net.minecraft.nbt.CompoundTag;

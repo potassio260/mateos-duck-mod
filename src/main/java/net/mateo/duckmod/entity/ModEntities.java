@@ -33,7 +33,7 @@ public class ModEntities {
     public static final RegistryObject<EntityType<GooseEntity>> GOOSE =
             ENTITY_TYPES.register("goose",
                     () -> EntityType.Builder.<GooseEntity>of(GooseEntity::new, MobCategory.CREATURE)
-                            .sized(1.00F, 1.00F)
+                            .sized(5.00F, 5.00F)
                             .build("goose"));
 
     public static final RegistryObject<EntityType<DuckEggProjectileEntity>> DUCK_EGG_PROJECTILE = 

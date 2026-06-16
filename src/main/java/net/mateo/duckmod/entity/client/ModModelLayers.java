@@ -23,6 +23,12 @@ public class ModModelLayers {
     public static final ModelLayerLocation GOOSE = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(DuckMod.MOD_ID, "goose"), "main");
 
+    public static final ModelLayerLocation MALE_GOOSE = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(DuckMod.MOD_ID, "goose_male"), "main");
+
+    public static final ModelLayerLocation BABY_GOOSE = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(DuckMod.MOD_ID, "goose_baby"), "main");
+
     public static final ModelLayerLocation DONALD_DUCK = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(DuckMod.MOD_ID, "donald_duck"), "main");
 }

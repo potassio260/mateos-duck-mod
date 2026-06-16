@@ -30,7 +30,10 @@ public class ModEventBusClientEvents {
         event.registerLayerDefinition(ModModelLayers.WOOD_DUCK, WoodDuckModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.CRESTED_DUCK, CrestedDuckModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.RUNNER_DUCK, RunnerDuckModel::createBodyLayer);
+
         event.registerLayerDefinition(ModModelLayers.GOOSE, GooseModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.MALE_GOOSE, MaleGooseModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.BABY_GOOSE, BabyGooseModel::createBodyLayer);
 
         // NEW: Register the Donald Duck model layer!
         event.registerLayerDefinition(ModModelLayers.DONALD_DUCK, DonaldDuckModel::createBodyLayer);
