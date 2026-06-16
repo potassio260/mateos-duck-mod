@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -50,45 +51,36 @@ public class NestBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                 InteractionHand hand, BlockHitResult hit) {
-        ItemStack itemInHand = player.getItemInHand(hand);
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
         int currentEggs = state.getValue(EGGS);
-
-        // Check if player is holding a duck egg and nest isn't full
-        if (itemInHand.is(ModItems.DUCK_EGG.get()) && currentEggs < 4) {
+        if (stack.is(ModItems.DUCK_EGG.get()) && currentEggs < 4) {
             if (!level.isClientSide) {
-                // Add an egg to the nest
                 level.setBlock(pos, state.setValue(EGGS, currentEggs + 1), 3);
-
-                // Play sound
                 level.playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 1.0F, 1.0F);
-
-                // Remove egg from player's hand if not in creative
                 if (!player.getAbilities().instabuild) {
-                    itemInHand.shrink(1);
+                    stack.shrink(1);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
 
-        // Check if player is trying to remove eggs (empty hand or sneaking)
-        if (itemInHand.isEmpty() && currentEggs > 0) {
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        int currentEggs = state.getValue(EGGS);
+        if (currentEggs > 0) {
             if (!level.isClientSide) {
-                // Remove an egg from the nest
                 level.setBlock(pos, state.setValue(EGGS, currentEggs - 1), 3);
-
-                // Give egg to player
                 if (!player.getInventory().add(new ItemStack(ModItems.DUCK_EGG.get()))) {
                     player.drop(new ItemStack(ModItems.DUCK_EGG.get()), false);
                 }
-
-                // Play sound
                 level.playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-
         return InteractionResult.PASS;
     }
 

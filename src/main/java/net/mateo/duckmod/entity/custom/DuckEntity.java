@@ -35,7 +35,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,7 +81,7 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
         super(pEntityType, pLevel);
         this.setTame(false);
         this.refreshDimensions();
-        this.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
+        this.setPathfindingMalus(PathType.WATER, 0.0F);
 
         // Initialize behaviors
         this.animationBehavior = new DuckAnimationBehavior(this);
@@ -192,15 +192,14 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
     @Nullable
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty,
-                                        MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData,
-                                        @Nullable CompoundTag pDataTag) {
+                                        MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
         this.setMale(this.random.nextBoolean());
 
         // Set random variant
         DuckVariant variant = Util.getRandom(DuckVariant.values(), this.random);
         this.setVariant(variant);
 
-        return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData, pDataTag);
+        return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
     }
 
     @Override

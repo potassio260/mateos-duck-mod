@@ -8,6 +8,7 @@ import net.mateo.duckmod.block.custom.NestBlock;
 import net.mateo.duckmod.entity.ModEntities;
 import net.mateo.duckmod.entity.variant.DuckVariant;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.sounds.SoundEvents;
@@ -351,8 +352,8 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         tag.putInt("Heat", heat);
         tag.putInt("TickCounter", tickCounter);
         tag.putBoolean("IsGooseNest", isGooseNest);
@@ -383,8 +384,8 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         heat = tag.getInt("Heat");
         tickCounter = tag.getInt("TickCounter");
         isGooseNest = tag.getBoolean("IsGooseNest");

@@ -363,13 +363,8 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
     @Override
     protected void positionRider(Entity pPassenger, MoveFunction pCallback) {
         if (this.hasPassenger(pPassenger)) {
-            double yOffset = this.getY() + this.getPassengersRidingOffset() + pPassenger.getMyRidingOffset();
+            double yOffset = this.getY() + this.getBbHeight() * 0.75;
             pCallback.accept(pPassenger, this.getX(), yOffset, this.getZ());
         }
-    }
-
-    @Override
-    public double getPassengersRidingOffset() {
-        return this.getBbHeight() * 0.75D;
     }
 }
