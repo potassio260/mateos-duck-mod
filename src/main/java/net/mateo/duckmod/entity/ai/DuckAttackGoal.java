@@ -20,41 +20,41 @@ public class DuckAttackGoal extends MeleeAttackGoal {
     @Override
     public void start() {
         super.start();
-        ticksUntilNextAttack = 5; // Faster initial attack
+        ticksUntilNextAttack = 5;
     }
 
     @Override
-    protected void checkAndPerformAttack(LivingEntity pEnemy, double pDistToEnemySqr) {
-        if (isEnemyWithinAttackDistance(pEnemy, pDistToEnemySqr)) {
+    protected void checkAndPerformAttack(LivingEntity pEnemy) {
+        double distSq = this.mob.distanceToSqr(pEnemy);
+        double reach = this.getAttackReachSqr(pEnemy);
+
+        if (distSq <= reach) {
             shouldCountTillNextAttack = true;
 
-            if(isTimeToStartAttackAnimation()) {
+            if (isTimeToStartAttackAnimation()) {
                 entity.setAttacking(true);
             }
 
-            if(isTimeToAttack()) {
+            if (isTimeToAttack()) {
                 this.mob.getLookControl().setLookAt(pEnemy.getX(), pEnemy.getEyeY(), pEnemy.getZ());
                 performAttack(pEnemy);
             }
         } else {
-            if (pDistToEnemySqr > this.getAttackReachSqr(pEnemy) * 2.0) {
+            if (distSq > reach * 2.0) {
                 resetAttackCooldown();
                 shouldCountTillNextAttack = false;
                 entity.setAttacking(false);
-                // Reset animation timeout through behavior
                 entity.getAnimationBehavior().attackAnimationTimeout = 0;
             }
-            // If still relatively close, keep attacking state active for aggression
         }
     }
 
-    private boolean isEnemyWithinAttackDistance(LivingEntity pEnemy, double pDistToEnemySqr) {
-        return pDistToEnemySqr <= this.getAttackReachSqr(pEnemy);
+    private double getAttackReachSqr(LivingEntity pEnemy) {
+        return (double)(this.mob.getBbWidth() * 2.0F * this.mob.getBbWidth() * 2.0F + pEnemy.getBbWidth());
     }
 
     protected void resetAttackCooldown() {
-        // Reduced cooldown multiplier from 2x to 1.5x for more aggressive attacks
-        this.ticksUntilNextAttack = this.adjustedTickDelay((int)(attackDelay * 1.5));
+        this.ticksUntilNextAttack = this.adjustedTickDelay((int) (attackDelay * 1.5));
     }
 
     protected boolean isTimeToAttack() {
@@ -76,13 +76,12 @@ public class DuckAttackGoal extends MeleeAttackGoal {
     }
 
     @Override
-    public void tick() {  // takes charge of the clocks
+    public void tick() {
         super.tick();
-        if(shouldCountTillNextAttack) {
-            this.ticksUntilNextAttack = Math.max(this.ticksUntilNextAttack - 1, 0);  // reduces ticksUntilNextAttack
+        if (shouldCountTillNextAttack) {
+            this.ticksUntilNextAttack = Math.max(this.ticksUntilNextAttack - 1, 0);
         }
 
-        // Continuously track target even when not attacking (Zombie pig-man style)
         LivingEntity target = this.mob.getTarget();
         if (target != null && target.isAlive()) {
             this.mob.getLookControl().setLookAt(target.getX(), target.getEyeY(), target.getZ());

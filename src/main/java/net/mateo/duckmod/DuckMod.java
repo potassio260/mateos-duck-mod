@@ -6,18 +6,17 @@ import net.mateo.duckmod.entity.ModEntities;
 import net.mateo.duckmod.item.ModItems;
 import net.mateo.duckmod.sound.ModSounds;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.api.distmarker.Dist;
 import org.slf4j.Logger;
 
 @Mod(DuckMod.MOD_ID)
@@ -25,12 +24,8 @@ public class DuckMod {
     public static final String MOD_ID = "duckmod";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    @SuppressWarnings({"removal", "deprecation"})
-    public DuckMod() {
-        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-
-        // Register config before anything else so values are available during setup
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    public DuckMod(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         ModItems.register(modEventBus);
         ModBlocks.register(modEventBus);
@@ -40,7 +35,7 @@ public class DuckMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
 
-        MinecraftForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(this);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
@@ -48,16 +43,16 @@ public class DuckMod {
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-            event.accept(ModBlocks.NEST_BLOCK);
+            event.accept(ModBlocks.NEST_BLOCK.get());
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
-            event.accept(ModItems.DUCK_SPAWN_EGG);
-            event.accept(ModItems.GOOSE_SPAWN_EGG);
+            event.accept(ModItems.DUCK_SPAWN_EGG.get());
+            event.accept(ModItems.GOOSE_SPAWN_EGG.get());
         }
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
-            event.accept(ModItems.RAW_DUCK);
-            event.accept(ModItems.COOKED_DUCK);
-            event.accept(ModItems.DUCK_EGG);
+            event.accept(ModItems.RAW_DUCK.get());
+            event.accept(ModItems.COOKED_DUCK.get());
+            event.accept(ModItems.DUCK_EGG.get());
         }
     }
 
@@ -65,7 +60,7 @@ public class DuckMod {
     public void onServerStarting(ServerStartingEvent event) {
     }
 
-    @Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = MOD_ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientModEvents {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {

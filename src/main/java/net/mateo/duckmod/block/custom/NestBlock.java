@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -50,40 +51,36 @@ public class NestBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                 InteractionHand hand, BlockHitResult hit) {
-        ItemStack itemInHand = player.getItemInHand(hand);
+    protected ItemInteractionResult useItemOn(ItemStack itemInHand, BlockState state, Level level,
+                                              BlockPos pos, Player player, InteractionHand hand,
+                                              BlockHitResult hit) {
         int currentEggs = state.getValue(EGGS);
 
-        // Check if player is holding a duck egg and nest isn't full
         if (itemInHand.is(ModItems.DUCK_EGG.get()) && currentEggs < 4) {
             if (!level.isClientSide) {
-                // Add an egg to the nest
                 level.setBlock(pos, state.setValue(EGGS, currentEggs + 1), 3);
-
-                // Play sound
                 level.playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 1.0F, 1.0F);
-
-                // Remove egg from player's hand if not in creative
                 if (!player.getAbilities().instabuild) {
                     itemInHand.shrink(1);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        // Check if player is trying to remove eggs (empty hand or sneaking)
-        if (itemInHand.isEmpty() && currentEggs > 0) {
-            if (!level.isClientSide) {
-                // Remove an egg from the nest
-                level.setBlock(pos, state.setValue(EGGS, currentEggs - 1), 3);
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
 
-                // Give egg to player
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        int currentEggs = state.getValue(EGGS);
+
+        if (currentEggs > 0) {
+            if (!level.isClientSide) {
+                level.setBlock(pos, state.setValue(EGGS, currentEggs - 1), 3);
                 if (!player.getInventory().add(new ItemStack(ModItems.DUCK_EGG.get()))) {
                     player.drop(new ItemStack(ModItems.DUCK_EGG.get()), false);
                 }
-
-                // Play sound
                 level.playSound(null, pos, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -95,7 +92,6 @@ public class NestBlock extends Block implements EntityBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof NestBlockEntity nestBE) {
-            // Add heat when entity steps on nest
             nestBE.addHeat(10);
         }
         super.stepOn(level, pos, state, entity);
@@ -110,13 +106,12 @@ public class NestBlock extends Block implements EntityBlock {
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockPos below = pos.below();
         BlockState belowState = level.getBlockState(below);
-
         return belowState.isFaceSturdy(level, below, Direction.UP);
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-                                  LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
+                                     LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (!state.canSurvive(level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
@@ -124,20 +119,13 @@ public class NestBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        // Check if the block is actually being removed (not just state change)
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             int eggCount = state.getValue(EGGS);
-
             if (!level.isClientSide) {
                 if (eggCount > 0) {
-                    // Play egg breaking sound when nest with eggs is broken
                     level.playSound(null, pos, SoundEvents.TURTLE_EGG_BREAK,
                             SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
-                    // Don't drop eggs - they break with the nest
-                } else {
-                    // Play normal block break sound
-                    // The default sound will play automatically from Block.playerDestroy()
                 }
             }
         }

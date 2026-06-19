@@ -8,6 +8,7 @@ import net.mateo.duckmod.block.custom.NestBlock;
 import net.mateo.duckmod.entity.ModEntities;
 import net.mateo.duckmod.entity.variant.DuckVariant;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.sounds.SoundEvents;
@@ -21,25 +22,21 @@ import net.minecraft.world.phys.AABB;
 
 public class NestBlockEntity extends BlockEntity {
     private static final int MAX_HEAT = 100;
-    private static final int MIN_HATCH_TIME = 6000; // 5 minutes (6000 ticks)
-    private static final int MAX_HATCH_TIME = 9600; // 8 minutes (9600 ticks)
+    private static final int MIN_HATCH_TIME = 6000;
+    private static final int MAX_HATCH_TIME = 9600;
 
     private int heat = 50;
     private int tickCounter = 0;
     private UUID lastEntityUUID = null;
     private boolean isGooseNest = false;
 
-    // Track each egg separately for parallel hatching
     private List<EggData> eggs = new ArrayList<>();
-
-    // Queue of variant IDs set by the nesting behavior when a duck lays an egg.
-    // Consumed in initializeEggs() so each egg gets the correct variant.
     private List<Integer> pendingVariantIds = new ArrayList<>();
 
     private static class EggData {
         int hatchTimer = 0;
         int targetHatchTime = -1;
-        int variantId = 0; // Variant of the duck/goose that laid this egg
+        int variantId = 0;
 
         public EggData(int targetHatchTime, int variantId) {
             this.targetHatchTime = targetHatchTime;
@@ -62,12 +59,10 @@ public class NestBlockEntity extends BlockEntity {
         BlockState state = getBlockState();
         int eggCount = state.getValue(NestBlock.EGGS);
 
-        // Sync eggs list size to block state without wiping existing eggs
         if (eggs.size() != eggCount) {
             syncEggList(eggCount);
         }
 
-        // Only process if there are eggs
         if (eggCount == 0) {
             heat = 0;
             tickCounter = 0;
@@ -78,10 +73,8 @@ public class NestBlockEntity extends BlockEntity {
             return;
         }
 
-        // Increment tick counter
         tickCounter++;
 
-        // Only update heat every 20 ticks (1 second)
         if (tickCounter >= 20) {
             tickCounter = 0;
 
@@ -93,13 +86,8 @@ public class NestBlockEntity extends BlockEntity {
             } else {
                 heat = Math.max(heat - 1, 0);
             }
-
-            if (heat != oldHeat) {
-                System.out.println("Nest at " + worldPosition + " - Heat: " + heat + "/" + MAX_HEAT);
-            }
         }
 
-        // Process all eggs in parallel
         if (heat > 0) {
             for (EggData egg : eggs) {
                 egg.hatchTimer++;
@@ -137,25 +125,18 @@ public class NestBlockEntity extends BlockEntity {
 
     private void syncEggList(int eggCount) {
         if (eggCount < eggs.size()) {
-            // Eggs were removed — trim from the end, preserving existing timers and variants
             while (eggs.size() > eggCount) {
                 eggs.remove(eggs.size() - 1);
             }
-            System.out.println("Nest at " + worldPosition + " - Removed egg(s), now " + eggs.size() + " egg(s)");
         } else {
-            // Eggs were added — append new entries, consuming the pending variant queue
             while (eggs.size() < eggCount) {
                 int targetTime = MIN_HATCH_TIME + level.getRandom().nextInt(MAX_HATCH_TIME - MIN_HATCH_TIME + 1);
                 int variantId = (!pendingVariantIds.isEmpty()) ? pendingVariantIds.remove(0) : 0;
                 eggs.add(new EggData(targetTime, variantId));
-                System.out.println("Nest at " + worldPosition + " - Added egg " + (eggs.size() - 1)
-                        + " target: " + targetTime + " ticks, variant: " + variantId);
             }
 
-            // Initialize heat only when going from 0 eggs to some eggs
             if (heat == 0 && eggCount > 0) {
                 heat = 50;
-                System.out.println("Nest at " + worldPosition + " - Heat initialized to: " + heat);
             }
         }
     }
@@ -163,7 +144,6 @@ public class NestBlockEntity extends BlockEntity {
     private boolean checkForHeatSources() {
         if (level == null) return false;
 
-        // Check for light-producing blocks within 1 block range
         for (int x = -1; x <= 1; x++) {
             for (int y = -1; y <= 1; y++) {
                 for (int z = -1; z <= 1; z++) {
@@ -176,7 +156,6 @@ public class NestBlockEntity extends BlockEntity {
             }
         }
 
-        // Check for living entities standing ON TOP of the nest block ( in a 1 block range ) -> not 2 blocks on top
         AABB searchBox = new AABB(
                 worldPosition.getX(),
                 worldPosition.getY(),
@@ -199,22 +178,15 @@ public class NestBlockEntity extends BlockEntity {
             UUID newEntityUUID = entity.getUUID();
             if (lastEntityUUID == null || !lastEntityUUID.equals(newEntityUUID)) {
                 lastEntityUUID = newEntityUUID;
-                String entityType = entity instanceof Player // checks if the entity is a player to get it as a pet
-                        ? "Player: " + ((Player) entity).getName().getString()
-                        : entity.getType().toString();
-                System.out.println("Entity detected on nest at " + worldPosition
-                        + " - UUID: " + lastEntityUUID + " - Type: " + entityType + " is now the owner");
             }
 
-            System.out.println("Living entity detected on top of nest at " + worldPosition
-                    + " - Type: " + entity.getType().toString());
             return true;
         }
 
         return false;
     }
 
-    public void addHeat(int amount) { // Adds heat to nest
+    public void addHeat(int amount) {
         heat = Math.min(heat + amount, MAX_HEAT);
         setChanged();
     }
@@ -223,8 +195,6 @@ public class NestBlockEntity extends BlockEntity {
         if (level == null) return;
 
         BlockState state = getBlockState();
-
-        System.out.println("Nest at " + worldPosition + " - Hatching all eggs without spawn (heat reached 0)");
 
         level.playSound(null, worldPosition, SoundEvents.TURTLE_EGG_BREAK,
                 SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
@@ -244,14 +214,10 @@ public class NestBlockEntity extends BlockEntity {
         BlockState state = getBlockState();
         int eggCount = state.getValue(NestBlock.EGGS);
 
-        String babyType = isGooseNest ? "goose(s)" : "duck(s)";
-        System.out.println("Nest at " + worldPosition + " - Hatching " + count + " baby " + babyType);
-
         level.playSound(null, worldPosition, SoundEvents.TURTLE_EGG_BREAK,
                 SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 
         for (int i = 0; i < count; i++) {
-            // Each egg carries its own variant so babies always match their parent
             int eggVariantId = (!eggs.isEmpty()) ? eggs.get(0).variantId : 0;
 
             TamableAnimal baby = null;
@@ -278,7 +244,6 @@ public class NestBlockEntity extends BlockEntity {
                     goose.setMale(level.getRandom().nextBoolean());
                 }
 
-                // Handle ownership
                 if (lastEntityUUID != null) {
                     LivingEntity owner = null;
 
@@ -294,47 +259,25 @@ public class NestBlockEntity extends BlockEntity {
                             baby.tame(player);
                             baby.setOrderedToSit(false);
                             level.broadcastEntityEvent(baby, (byte) 7);
-                            System.out.println("Baby " + babyType + " tamed to player: " + player.getName().getString());
                         } else if (owner instanceof DuckEntity parentDuck) {
-                            System.out.println("Baby hatched with parent duck: " + parentDuck.getUUID());
                             if (parentDuck.isTame() && parentDuck.getOwner() instanceof Player parentOwner) {
                                 baby.tame(parentOwner);
                                 baby.setOrderedToSit(false);
                                 level.broadcastEntityEvent(baby, (byte) 7);
-                                System.out.println("Baby " + babyType + " tamed to parent's owner: " + parentOwner.getName().getString());
-                            } else {
-                                System.out.println("Parent duck is wild, baby will be wild too");
                             }
                         } else if (owner instanceof GooseEntity parentGoose) {
-                            System.out.println("Baby hatched with parent goose: " + parentGoose.getUUID());
                             if (parentGoose.isTame() && parentGoose.getOwner() instanceof Player parentOwner) {
                                 baby.tame(parentOwner);
                                 baby.setOrderedToSit(false);
                                 level.broadcastEntityEvent(baby, (byte) 7);
-                                System.out.println("Baby " + babyType + " tamed to parent's owner: " + parentOwner.getName().getString());
-                            } else {
-                                System.out.println("Parent goose is wild, baby will be wild too");
                             }
-                        } else {
-                            System.out.println("Baby hatched with entity type: " + owner.getType().toString());
                         }
-                    } else {
-                        System.out.println("Entity with UUID " + lastEntityUUID + " not found in world");
                     }
                 }
 
                 level.addFreshEntity(baby);
-                String genderStr = "";
-                if (baby instanceof DuckEntity duck) {
-                    genderStr = duck.isMale() ? "Male" : "Female";
-                } else if (baby instanceof GooseEntity goose) {
-                    genderStr = goose.isMale() ? "Male" : "Female";
-                }
-                System.out.println("Baby " + babyType + " spawned at " + worldPosition
-                        + " - Gender: " + genderStr + " - Variant ID: " + eggVariantId);
             }
 
-            // Remove the egg we just hatched
             if (!eggs.isEmpty()) {
                 eggs.remove(0);
             }
@@ -351,8 +294,8 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         tag.putInt("Heat", heat);
         tag.putInt("TickCounter", tickCounter);
         tag.putBoolean("IsGooseNest", isGooseNest);
@@ -361,18 +304,16 @@ public class NestBlockEntity extends BlockEntity {
             tag.putUUID("LastEntityUUID", lastEntityUUID);
         }
 
-        // Save egg data
         ListTag eggList = new ListTag();
         for (EggData egg : eggs) {
             CompoundTag eggTag = new CompoundTag();
             eggTag.putInt("HatchTimer", egg.hatchTimer);
             eggTag.putInt("TargetHatchTime", egg.targetHatchTime);
-            eggTag.putInt("VariantId", egg.variantId); // NEW
+            eggTag.putInt("VariantId", egg.variantId);
             eggList.add(eggTag);
         }
         tag.put("Eggs", eggList);
 
-        // Save pending variant queue so it survives a reload
         ListTag pendingList = new ListTag();
         for (int variantId : pendingVariantIds) {
             CompoundTag entry = new CompoundTag();
@@ -383,8 +324,8 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         heat = tag.getInt("Heat");
         tickCounter = tag.getInt("TickCounter");
         isGooseNest = tag.getBoolean("IsGooseNest");
@@ -393,7 +334,6 @@ public class NestBlockEntity extends BlockEntity {
             lastEntityUUID = tag.getUUID("LastEntityUUID");
         }
 
-        // Load egg data
         eggs.clear();
         ListTag eggList = tag.getList("Eggs", 10);
         for (int i = 0; i < eggList.size(); i++) {
@@ -403,7 +343,6 @@ public class NestBlockEntity extends BlockEntity {
             eggs.add(egg);
         }
 
-        // Load pending variant queue
         pendingVariantIds.clear();
         ListTag pendingList = tag.getList("PendingVariants", 10);
         for (int i = 0; i < pendingList.size(); i++) {
