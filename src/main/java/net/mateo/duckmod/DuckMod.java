@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
 @Mod(DuckMod.MOD_ID)
@@ -24,9 +25,10 @@ public class DuckMod {
     public static final String MOD_ID = "duckmod";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public DuckMod(IEventBus modEventBus, ModContainer modContainer) {
-        // Register config before anything else so values are available during setup
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    public DuckMod(FMLJavaModLoadingContext context) {
+        IEventBus modEventBus = context.getModEventBus();
+        ModContainer modContainer = context.getContainer();
+        modContainer.addConfig(new ModConfig(ModConfig.Type.COMMON, Config.SPEC, modContainer));
 
         ModItems.register(modEventBus);
         ModBlocks.register(modEventBus);

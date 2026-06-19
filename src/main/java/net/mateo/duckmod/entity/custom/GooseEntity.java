@@ -70,7 +70,7 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
     }
 
     @Override
-    public EntityDimensions getDimensions(Pose pPose) {
+    public EntityDimensions getDefaultDimensions(Pose pPose) {
         if (this.isBaby()) {
             return EntityDimensions.scalable(0.6F, 0.7F);
         }
@@ -88,8 +88,8 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
     }
 
     @Override
-    public void setTame(boolean pTamed) {
-        super.setTame(pTamed);
+    public void setTame(boolean pTamed, boolean pUpdateHealthToo) {
+        super.setTame(pTamed, pUpdateHealthToo);
         if (pTamed) {
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10.0D);
             this.setHealth(10.0F);
@@ -147,11 +147,11 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
 
     // ========== LOOT DROPS ==========
     @Override
-    protected void dropCustomDeathLoot(DamageSource pSource, int pLooting, boolean pRecentlyHit) {
-        super.dropCustomDeathLoot(pSource, pLooting, pRecentlyHit);
+    protected void dropCustomDeathLoot(ServerLevel pLevel, DamageSource pSource, boolean pRecentlyHit) {
+        super.dropCustomDeathLoot(pLevel, pSource, pRecentlyHit);
 
         // Drop duck meat
-        int duckAmount = 2 + this.random.nextInt(2) + this.random.nextInt(1 + pLooting);
+        int duckAmount = 2 + this.random.nextInt(2);
         if (this.isOnFire()) {
             ItemEntity item = this.spawnAtLocation(ModItems.COOKED_DUCK.get(), duckAmount);
             if (item != null) item.setPos(this.getX(), this.getY() + 0.2, this.getZ());
@@ -161,7 +161,7 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
         }
 
         // Drop feathers
-        int featherAmount = this.random.nextInt(3) + this.random.nextInt(1 + pLooting);
+        int featherAmount = this.random.nextInt(3);
         if (featherAmount > 0) {
             ItemEntity featherItem = this.spawnAtLocation(Items.FEATHER, featherAmount);
             if (featherItem != null) featherItem.setPos(this.getX(), this.getY() + 0.2, this.getZ());
@@ -180,10 +180,10 @@ public class GooseEntity extends DuckEntity implements PlayerRideable { // Must 
                 UUID uuid = this.getOwnerUUID();
                 if (uuid != null) {
                     baby.setOwnerUUID(uuid);
-                    baby.setTame(true);
+                    baby.setTame(true, false);
                 }
             } else {
-                baby.setTame(false);
+                baby.setTame(false, false);
             }
         }
         return baby;

@@ -4,6 +4,7 @@ import net.mateo.duckmod.DuckMod;
 import net.mateo.duckmod.entity.ModEntities;
 import net.mateo.duckmod.entity.custom.DuckEntity;
 import net.mateo.duckmod.entity.custom.GooseEntity;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -25,7 +26,7 @@ public class ModEventBusEvents {
     public static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
         event.register(
                 ModEntities.DUCK.get(),
-                SpawnPlacements.Type.ON_GROUND,
+                SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE
@@ -33,7 +34,7 @@ public class ModEventBusEvents {
 
         event.register(
                 ModEntities.GOOSE.get(),
-                SpawnPlacements.Type.ON_GROUND,
+                SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE

@@ -79,7 +79,7 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
 
     public DuckEntity(EntityType<? extends TamableAnimal> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
-        this.setTame(false);
+        this.setTame(false, false);
         this.refreshDimensions();
         this.setPathfindingMalus(PathType.WATER, 0.0F);
 
@@ -93,22 +93,19 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(ATTACKING, false);
-        this.entityData.define(IS_MALE, false);
-        this.entityData.define(IS_SITTING, false);
-        this.entityData.define(PREPARING_NEST, false);
-        this.entityData.define(IS_EATING, false);
-        this.entityData.define(JUMPING_INTO_WATER, false);
-        this.entityData.define(VARIANT, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ATTACKING, false);
+        builder.define(IS_MALE, false);
+        builder.define(IS_SITTING, false);
+        builder.define(PREPARING_NEST, false);
+        builder.define(IS_EATING, false);
+        builder.define(JUMPING_INTO_WATER, false);
+        builder.define(VARIANT, 0);
     }
 
-    // Override to set smaller hitbox
     @Override
-    public EntityDimensions getDimensions(Pose pPose) {
-        // Smaller hitbox: width 0.4, height 0.5 (adjust as needed)
-        // Baby ducks are even smaller
+    public EntityDimensions getDefaultDimensions(Pose pPose) {
         if (this.isBaby()) {
             return EntityDimensions.scalable(0.3F, 0.35F);
         }
@@ -157,8 +154,8 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
     public BlockPos getTargetNestPos() { return nestingBehavior.getTargetNestPos(); }
 
     @Override
-    public void setTame(boolean pTamed) {
-        super.setTame(pTamed);
+    public void setTame(boolean pTamed, boolean pUpdateHealthToo) {
+        super.setTame(pTamed, pUpdateHealthToo);
         if (pTamed) {
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(8.0D);
             this.setHealth(8.0F);
@@ -168,11 +165,11 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
     }
 
     @Override
-    protected void dropCustomDeathLoot(DamageSource pSource, int pLooting, boolean pRecentlyHit) {
-        super.dropCustomDeathLoot(pSource, pLooting, pRecentlyHit);
+    protected void dropCustomDeathLoot(ServerLevel pLevel, DamageSource pSource, boolean pRecentlyHit) {
+        super.dropCustomDeathLoot(pLevel, pSource, pRecentlyHit);
 
         // Drop duck meat
-        int duckAmount = 1 + this.random.nextInt(2) + this.random.nextInt(1 + pLooting);
+        int duckAmount = 1 + this.random.nextInt(2);
         if (this.isOnFire()) {
             ItemEntity item = this.spawnAtLocation(ModItems.COOKED_DUCK.get(), duckAmount);
             if (item != null) item.setPos(this.getX(), this.getY() + 0.2, this.getZ());
@@ -182,7 +179,7 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
         }
 
         // Drop feathers
-        int featherAmount = this.random.nextInt(3) + this.random.nextInt(1 + pLooting);
+        int featherAmount = this.random.nextInt(3);
         if (featherAmount > 0) {
             ItemEntity featherItem = this.spawnAtLocation(Items.FEATHER, featherAmount);
             if (featherItem != null) featherItem.setPos(this.getX(), this.getY() + 0.2, this.getZ());
@@ -417,7 +414,7 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
                 return !isDuckSitting() && !isPreparingNest() && !isOrderedToSit() && super.canUse();
             }
         });
-        this.goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F, false) {
+        this.goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F) {
             @Override public boolean canUse() {
                 return !isOrderedToSit() && super.canUse();
             }
@@ -476,11 +473,6 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
         this.targetSelector.addGoal(5, new ResetUniversalAngerTargetGoal<>(this, true));
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pPose, EntityDimensions pDimensions) {
-        return this.isBaby() ? pDimensions.height * 0.85F : pDimensions.height * 0.92F;
-    }
-
     public static AttributeSupplier.Builder createAttributes() {
         return TamableAnimal.createLivingAttributes()
                 .add(Attributes.MAX_HEALTH, 4.0D)
@@ -509,10 +501,10 @@ public class DuckEntity extends TamableAnimal implements NeutralMob {
                 UUID uuid = this.getOwnerUUID();
                 if (uuid != null) {
                     baby.setOwnerUUID(uuid);
-                    baby.setTame(true);
+                    baby.setTame(true, false);
                 }
             } else {
-                baby.setTame(false);
+                baby.setTame(false, false);
             }
         }
         return baby;

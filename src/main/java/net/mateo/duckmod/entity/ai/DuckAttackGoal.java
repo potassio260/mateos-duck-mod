@@ -24,7 +24,8 @@ public class DuckAttackGoal extends MeleeAttackGoal {
     }
 
     @Override
-    protected void checkAndPerformAttack(LivingEntity pEnemy, double pDistToEnemySqr) {
+    protected void checkAndPerformAttack(LivingEntity pEnemy) {
+        double pDistToEnemySqr = this.mob.distanceToSqr(pEnemy.getX(), pEnemy.getY(), pEnemy.getZ());
         if (isEnemyWithinAttackDistance(pEnemy, pDistToEnemySqr)) {
             shouldCountTillNextAttack = true;
 
@@ -37,7 +38,7 @@ public class DuckAttackGoal extends MeleeAttackGoal {
                 performAttack(pEnemy);
             }
         } else {
-            if (pDistToEnemySqr > this.getAttackReachSqr(pEnemy) * 2.0) {
+            if (pDistToEnemySqr > getAttackRangeSqr(pEnemy) * 2.0) {
                 resetAttackCooldown();
                 shouldCountTillNextAttack = false;
                 entity.setAttacking(false);
@@ -49,7 +50,12 @@ public class DuckAttackGoal extends MeleeAttackGoal {
     }
 
     private boolean isEnemyWithinAttackDistance(LivingEntity pEnemy, double pDistToEnemySqr) {
-        return pDistToEnemySqr <= this.getAttackReachSqr(pEnemy);
+        return pDistToEnemySqr <= getAttackRangeSqr(pEnemy);
+    }
+
+    private double getAttackRangeSqr(LivingEntity target) {
+        float f = this.mob.getBbWidth() * 2.0F;
+        return (double)(f * f + target.getBbWidth());
     }
 
     protected void resetAttackCooldown() {
